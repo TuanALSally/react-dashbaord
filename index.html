@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Analytics Dashboard | Line & Bar Charts + Live Logging</title>
+    <!-- Chart.js CDN for beautiful charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e6edf4 100%);
+            min-height: 100vh;
+            padding: 28px 24px;
+        }
+
+        /* dashboard container */
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header area */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .title-section h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1A2A3F, #1E3A5F);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .title-section p {
+            color: #4a627a;
+            font-weight: 500;
+            margin-top: 6px;
+            font-size: 0.9rem;
+        }
+
+        .badge-group {
+            display: flex;
+            gap: 16px;
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+
+        .badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: white;
+            padding: 6px 14px;
+            border-radius: 40px;
+            color: #1f3a5f;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .badge i {
+            margin-right: 8px;
+            color: #2c7da0;
+        }
+
+        /* chart grid */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+            gap: 28px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0,0,0,0.02);
+            padding: 1.5rem 1.2rem 1.8rem 1.2rem;
+            transition: transform 0.2s ease, box-shadow 0.2s;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .chart-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 25px 40px -14px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid rgba(60, 80, 110, 0.15);
+        }
+
+        .card-header h3 {
+            font-weight: 700;
+            font-size: 1.35rem;
+            color: #1e2f41;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header h3 i {
+            color: #2c7da0;
+            font-size: 1.3rem;
+        }
+
+        .update-badge {
+            background: #eef2f8;
+            font-size: 0.7rem;
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-weight: 500;
+            color: #2c6280;
+        }
+
+        canvas {
+            max-height: 280px;
+            width: 100%;
+            margin: 10px 0 10px 0;
+        }
+
+        /* logging panel section */
+        .logging-section {
+            background: #ffffffdd;
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px;
+            background: #ffffffcc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .log-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1e2f41;
+        }
+
+        .log-header h2 i {
+            margin-right: 10px;
+            color: #2c7da0;
+        }
+
+        .log-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .log-btn {
+            background: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #2c3e50;
+            border: 1px solid #cddfe7;
+        }
+
+        .log-btn:hover {
+            background: #f0f6fe;
+            transform: scale(0.97);
+            border-color: #8fb1cc;
+        }
+
+        .log-container {
+            background: #0f172ad9;
+            background: linear-gradient(105deg, #0b1120 0%, #111827 100%);
+            padding: 12px 0;
+            height: 280px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace, 'Courier New';
+        }
+
+        .log-entry {
+            padding: 10px 24px;
+            border-bottom: 1px solid rgba(72, 187, 120, 0.15);
+            font-size: 0.85rem;
+            display: flex;
+            gap: 16px;
+            font-family: monospace;
+            color: #cbd5e6;
+            transition: background 0.1s;
+        }
+
+        .log-entry:hover {
+            background: #1e2a3a50;
+        }
+
+        .log-time {
+            color: #60a5fa;
+            font-weight: 500;
+            min-width: 95px;
+        }
+
+        .log-msg {
+            color: #e2e8f0;
+            word-break: break-word;
+        }
+
+        .log-type {
+            font-weight: bold;
+            color: #86efac;
+        }
+
+        .empty-log {
+            padding: 40px;
+            text-align: center;
+            color: #8193aa;
+            font-style: italic;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.75rem;
+            color: #5b6e8c;
+        }
+
+        @media (max-width: 780px) {
+            body {
+                padding: 16px;
+            }
+            .chart-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .header {
+                flex-direction: column;
+                gap: 12px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c7da0;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="header">
+        <div class="title-section">
+            <h1><i class="fas fa-chart-line"></i> project one dashbaordR/h1>
+            <p>Real-time analytics · Line & Bar charts · Activity logging system</p>
+        </div>
+        <div class="badge-group">
+            <div class="badge"><i class="fas fa-chart-simple"></i> Live data</div>
+            <div class="badge"><i class="fas fa-rotate-right"></i> Auto sync</div>
+            <div class="badge"><i class="fas fa-clipboard-list"></i> Event logs</div>
+        </div>
+    </div>
+ 
+    <div class="chart-grid">
+        <!-- LINE CHART CARD -->
+        <div class="chart-card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-line"></i> Revenue Trend (Line)</h3>
+                <span class="update-badge" id="lineUpdateBadge">just now</span>
+            </div>
+            <canvas id="lineChartCanvas" width="500" height="280" style="max-width:100%; height:auto;"></canvas>
+            <div style="font-size:0.7rem; text-align:center; margin-top:8px; color:#4f6f8f;">
+                <i class="fas fa-calendar-alt"></i> Monthly performance · simulated dynamic updates
+            </div>
+        </div>
+
+        <!-- BAR CHART CARD -->
+        <div class="chart-card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-bar"></i> Product Sales (Bar)</h3>
+                <span class="update-badge" id="barUpdateBadge">just now</span>
+            </div>
+            <canvas id="barChartCanvas" width="500" height="280" style="max-width:100%; height:auto;"></canvas>
+            <div style="font-size:0.7rem; text-align:center; margin-top:8px; color:#4f6f8f;">
+                <i class="fas fa-boxes"></i> Units sold per category · refreshed every 12s
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGGING PANEL -->
+    <div class="logging-section">
+        <div class="log-header">
+            <h2><i class="fas fa-history"></i> System & Event Logger</h2>
+            <div class="log-actions">
+                <button id="clearLogsBtn" class="log-btn"><i class="fas fa-trash-alt"></i> Clear logs</button>
+                <button id="simulateActionBtn" class="log-btn"><i class="fas fa-plus-circle"></i> Simulate Event</button>
+            </div>
+        </div>
+        <div class="log-container" id="logContainer">
+            <div class="empty-log">✨ No events yet — actions & chart updates will appear here</div>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-chart-simple"></i> Line & Bar charts with live periodic updates | each update triggers a timestamped log
+    </footer>
+</div>
+
+<script>
+    // ----- DATA MODELS -----
+    // Line chart data: months and revenue values (in thousands)
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    // initial revenue dataset (base values)
+    let lineDataValues = [42, 48, 53, 61, 68, 75, 82, 88, 94, 102, 110, 118];
+    
+    // Bar chart: product categories and sales volume
+    const categories = ['Electronics', 'Apparel', 'Home & Living', 'Beauty', 'Books', 'Sports'];
+    let barDataValues = [124, 98, 145, 72, 88, 106];
+    
+    // Chart instances
+    let lineChart;
+    let barChart;
+    
+    // Log array (store logs as objects)
+    let logs = [];   // each: { timestamp: Date, message: string, type?: string }
+    
+    // Helper: Format time as HH:MM:SS
+    function formatTime(date) {g
+        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    
+    // Helper: Add log message and update UI
+    function addLog(message, type = 'INFO') {
+        const newLog = {
+            timestamp: new Date(),
+            message: message,
+            type: type
+        };
+        logs.unshift(newLog);   // newest on top
+        renderLogs();
+        // optional: keep limited logs (max 80)
+        if (logs.length > 100) logs.pop();
+    }
+    
+    // Render logs to DOM
+    function renderLogs() {
+        const container = document.getElementById('logContainer');
+        if (!container) return;
+        if (logs.length === 0) {
+            container.innerHTML = `<div class="empty-log"><i class="fas fa-inbox"></i> No events — chart updates & manual logs appear here</div>`;
+            return;
+        }
+        let html = '';
+        for (let log of logs) {
+            const timeStr = formatTime(log.timestamp);
+            let icon = '📌';
+            if (log.type === 'CHART_UPDATE') icon = '📊';
+            else if (log.type === 'MANUAL') icon = '⚡';
+            else if (log.type === 'CLEAR') icon = '🧹';
+            else icon = '🔹';
+            html += `
+                <div class="log-entry">
+                    <div class="log-time">${timeStr}</div>
+                    <div class="log-msg">
+                        <span class="log-type">${icon} [${log.type}]</span> &nbsp; ${log.message}
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        // auto scroll to top (latest entry first)
+        container.scrollTop = 0;
+    }
+    
+    // Function to update line chart with new random variations + log
+    function updateLineChartData() {
+        // generate new values around existing trend with slight random walk (preserve smoothness)
+        const newValues = lineDataValues.map((val, idx) => {
+            let delta = (Math.random() - 0.5) * 6;   // variance between -3 and +3
+            let newVal = val + delta;
+            // clamp between 20 and 160
+            newVal = Math.min(160, Math.max(20, Math.round(newVal * 10) / 10));
+            return newVal;
+        });
+        lineDataValues = [...newValues];
+        
+        // update chart
+        if (lineChart) {
+            lineChart.data.datasets[0].data = lineDataValues;
+            lineChart.update('none');  // smooth update
+        }
+        // record log
+        const avgVal = (lineDataValues.reduce((a,b)=>a+b,0)/lineDataValues.length).toFixed(1);
+        addLog(`Line chart updated → new revenue avg: $${avgVal}k, range: ${Math.min(...lineDataValues).toFixed(0)}k-${Math.max(...lineDataValues).toFixed(0)}k`, 'CHART_UPDATE');
+        
+        // update badge blink effect
+        const lineBadge = document.getElementById('lineUpdateBadge');
+        if (lineBadge) {
+            lineBadge.style.opacity = '0.6';
+            setTimeout(() => { if(lineBadge) lineBadge.style.opacity = '1'; }, 200);
+            lineBadge.innerHTML = '<i class="fas fa-sync-alt"></i> updated';
+            setTimeout(() => { if(lineBadge) lineBadge.innerHTML = 'live'; }, 1500);
+        }
+    }
+    
+    // update bar chart with random modifications and log
+    function updateBarChartData() {
+        const newBarValues = barDataValues.map(val => {
+            let change = Math.floor(Math.random() * 21) - 8;  // -8 to +12
+            let newVal = val + change;
+            newVal = Math.min(220, Math.max(30, newVal));
+            return newVal;
+        });
+        barDataValues = [...newBarValues];
+        if (barChart) {
+            barChart.data.datasets[0].data = barDataValues;
+            barChart.update('none');
+        }
+        const totalSold = barDataValues.reduce((a,b)=>a+b,0);
+        addLog(`Bar chart refreshed → total units: ${totalSold}, top category: ${categories[barDataValues.indexOf(Math.max(...barDataValues))]}`, 'CHART_UPDATE');
+        
+        const barBadge = document.getElementById('barUpdateBadge');
+        if (barBadge) {
+            barBadge.style.opacity = '0.5';
+            setTimeout(() => { if(barBadge) barBadge.style.opacity = '1'; }, 200);
+            barBadge.innerHTML = '<i class="fas fa-chart-simple"></i> synced';
+            setTimeout(() => { if(barBadge) barBadge.innerHTML = 'auto-update'; }, 1500);
+        }
+    }
+    
+    // simulate random data refresh (both charts)
+    function refreshAllCharts() {
+        updateLineChartData();
+        updateBarChartData();
+    }
+    // manual event simulation: add custom log with random message
+    function manualSimulateEvent() {
+        const events = [
+            '📈 User requested export report', '🔍 Filter applied: Q4 overview',
+            '⚙️ Dashboard theme toggled', '📅 Date range selector changed',
+            '💾 Snapshot saved locally', '🔄 Manual data refresh triggered',
+            '📊 New comparison mode enabled', '🔔 Alert: threshold crossed (sales spike)',
+            '📎 Annotation added to line chart', '✅ Widget reorder completed'
+        ];
+        const randomEvent = events[Math.floor(Math.random() * events.length)];
+        addLog(`🎛️ Manual action: ${randomEvent}`, 'MANUAL');
+        
+        // also optional micro animation on footer
+        const simBtn = document.getElementById('simulateActionBtn');
+        if (simBtn) {
+            simBtn.style.transform = 'scale(0.96)';
+            setTimeout(() => { if(simBtn) simBtn.style.transform = ''; }, 150);
+        }
+    }
+    
+    // Clear logs completely and log the clear event
+    function clearAllLogs() {
+        logs = [];
+        addLog('Log history cleared by user', 'CLEAR');
+        // renderLogs called inside addLog, so it shows only the clear message
+    }
+    
+    // ------ CHART INITIALIZATION ------
+    function initCharts() {
+        const lineCtx = document.getElementById('lineChartCanvas').getContext('2d');
+        const barCtx = document.getElementById('barChartCanvas').getContext('2d');
+        
+        // Line chart config
+        lineChart = new Chart(lineCtx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Revenue (in thousands USD)',
+                    data: lineDataValues,
+                    borderColor: '#2c7da0',
+                    backgroundColor: 'rgba(44, 125, 160, 0.08)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#1f6392',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.2,
+                    fill: true,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: { backgroundColor: '#0f172a', titleColor: '#eef2ff', bodyColor: '#cbd5e1' },
+                    legend: { position: 'top', labels: { boxWidth: 12, font: { weight: '500' } } }
+                },
+                scales: {
+                    y: { grid: { color: '#e2e8f0' }, title: { display: true, text: 'Revenue (k USD)', color: '#4a627a' } },
+                    x: { grid: { display: false }, title: { display: true, text: 'Month', color: '#4a627a' } }
+                }
+            }
+        });
+        
+        // Bar chart config
+        barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: categories,
+                datasets: [{
+                    label: 'Units Sold',
+                    data: barDataValues,
+                    backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                    borderColor: '#4f46e5',
+                    borderWidth: 1.5,
+                    borderRadius: 8,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: { callbacks: { label: (ctx) => `${ctx.raw} units sold` } },
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Sales Volume (units)', color: '#475569' }, grid: { color: '#e2edf2' } },
+                    x: { title: { display: true, text: 'Product Categories', color: '#475569' } }
+                }
+            }
+        });
+    }
+    
+    // ---- auto periodic refresh (EVERY 12 seconds) ----
+    let intervalId = null;
+    
+    function startAutoRefresh() {
+        if (intervalId) clearInterval(intervalId);
+        intervalId = setInterval(() => {
+            refreshAllCharts();
+        }, 12000);  // 12 seconds
+    }
+    
+    // ---- INITIAL LOGS for dashboard start ----
+    function bootLogs() {
+        addLog('🚀 Dashboard initialized | Line & Bar charts loaded', 'INFO');
+        addLog(`📊 Base datasets: Line range: ${Math.min(...lineDataValues)}k-${Math.max(...lineDataValues)}k | Bar total: ${barDataValues.reduce((a,b)=>a+b,0)} units`, 'INFO');
+        addLog('⏱️ Auto-refresh active (every 12s) → charts & logs will update', 'INFO');
+    }
+    
+    // Handle window resize gracefully (maintain proportions)
+    window.addEventListener('resize', () => {
+        if (lineChart) lineChart.resize();
+        if (barChart) barChart.resize();
+    });
+    
+    // Document ready and event binding
+    document.addEventListener('DOMContentLoaded', () => {
+        initCharts();
+        bootLogs();
+        startAutoRefresh();
+        
+        // Button listeners
+        const clearBtn = document.getElementById('clearLogsBtn');
+        const simBtn = document.getElementById('simulateActionBtn');
+        
+        if (clearBtn) clearBtn.addEventListener('click', () => clearAllLogs());
+        if (simBtn) simBtn.addEventListener('click', () => manualSimulateEvent());
+        
+        // extra: add initial badge updates to show interactivity
+        setTimeout(() => {
+            // after 3 seconds do a minor highlight
+            addLog('✨ Interactive dashboard ready — feel free to simulate events!', 'INFO');
+        }, 800);
+        
+        // Also manually add an event to show that user can also click
+        const style = document.createElement('style');
+        style.textContent = ` .log-btn:active { transform: scale(0.96); } `;
+        document.head.appendChild(style);
+    });
+    
+    // optional expose for debugging (not needed but safe)
+    window.demoRefresh = refreshAllCharts;
+</script>
+</body>
+</html>
